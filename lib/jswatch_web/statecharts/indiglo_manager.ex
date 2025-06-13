@@ -1,6 +1,6 @@
 defmodule JswatchWeb.IndigloManager do
   use GenServer
-  SnoozeActivated = :snooze_activated
+  SnoozeActivated = :snooze_activated #Esto indica que el botón de snooze fue mantenido por dos segundos
 
   def init(ui) do
     :gproc.reg({:p, :l, :ui_event})
@@ -20,16 +20,6 @@ defmodule JswatchWeb.IndigloManager do
   def handle_info(:"top-left-pressed", state) do
     :gproc.send({:p, :l, :ui_event}, :update_alarm)
     {:noreply, state}
-  end
-
-  def handle_info(:"bottom-right-pressed", %{st: AlarmOn} = state) do
-    timer = Porcess.send_after(self(), SnoozeActivated, 2000)
-    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}}
-  end
-
-  def handle_info(:"bottom-right-pressed", %{st: AlarmOff} = state) do
-    timer = Porcess.send_after(self(), SnoozeActivated, 2000)
-    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}}
   end
 
   def handle_info(Waiting_IndigloOff, %{ui_pid: pid, st: Waiting} = state) do
@@ -79,6 +69,23 @@ defmodule JswatchWeb.IndigloManager do
       GenServer.cast(pid, :unset_indiglo)
       {:noreply, %{state | count: 0, st: IndigloOff}}
     end
+  end
+
+  def handle_info(:"bottom-right-pressed", %{st: AlarmOn} = state) do
+    timer = Porcess.send_after(self(), SnoozeActivated, 2000) # Esto programa la activación de snooze durante dos segundos
+    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}} # Cambia el estado a "SnoozePressed" con un timer activo
+  end
+
+  def handle_info(:"bottom-right-pressed", %{st: AlarmOff} = state) do
+    timer = Porcess.send_after(self(), SnoozeActivated, 2000)
+    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}}
+  end
+
+  def handle_info(:"bottom-right-released", %{st: SnoozePressed, snooze_timer: timer} = state) do
+    if timer != nil do
+      Process.cancel_timer(timer)
+    end
+    {:noreply, %{state | st: AlarmOn, snooze_timer: nil}}
   end
 
   def handle_info(event, state) do
