@@ -83,9 +83,20 @@ defmodule JswatchWeb.IndigloManager do
 
   def handle_info(:"bottom-right-released", %{st: SnoozePressed, snooze_timer: timer} = state) do
     if timer != nil do
-      Process.cancel_timer(timer)
+      Process.cancel_timer(timer) # Cancela el estado de snooze
     end
-    {:noreply, %{state | st: AlarmOn, snooze_timer: nil}}
+    {:noreply, %{state | st: AlarmOn, snooze_timer: nil}} # Esto regresa al estado anterior
+  end
+
+  def handle_info(SnoozeActivated, %{ui_pid: pid, st: SnoozePressed} = state) do
+    if state.snooze_timer != nil do
+      Process.cancel_timer(state.snooze_timer)  # Cancela el timer si aún esta activo
+    end
+
+    GenServer.cast(pid, :unset_indiglo)  # Apaga Indiglo
+    :gproc.send({:p, :l, :ui_event}, :update_alarm)
+
+    {:noreply, %{state | st: IndigloOff, count: 0, snooze_timer: nil}}  # Vuelve al estado inicial de reposo
   end
 
   def handle_info(event, state) do
