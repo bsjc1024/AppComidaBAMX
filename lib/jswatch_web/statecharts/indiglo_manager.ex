@@ -22,6 +22,16 @@ defmodule JswatchWeb.IndigloManager do
     {:noreply, state}
   end
 
+  def handle_info(:"bottom-right-pressed", %{st: AlarmOn} = state) do
+    timer = Porcess.send_after(self(), SnoozeActivated, 2000)
+    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}}
+  end
+
+  def handle_info(:"bottom-right-pressed", %{st: AlarmOff} = state) do
+    timer = Porcess.send_after(self(), SnoozeActivated, 2000)
+    {:noreply, %{state | st: SnoozePressed, snooze_timer: timer}}
+  end
+
   def handle_info(Waiting_IndigloOff, %{ui_pid: pid, st: Waiting} = state) do
     GenServer.cast(pid, :unset_indiglo)
     {:noreply, %{state| st: IndigloOff}}
